@@ -20,7 +20,7 @@ export default function ArticleView({ title, text, image }) {
 
                     <button
                         onClick={() => navigate("/articles")}
-                        className="w-[150px] shrink-0 px-5 py-2 bg-white text-black rounded-lg hover:bg-gray-200 transition">
+                        className="w-[150px] shrink-0 px-5 py-2 bg-white text-black rounded-lg cursor-pointer hover:bg-gray-200 transition">
                         Ver todos os artigos
                     </button>
                 </div>

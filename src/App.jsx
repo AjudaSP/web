@@ -11,7 +11,7 @@ import Navbar from './components/Navbar'
 
 function App() {
 	return (
-		<div className='w-full min-h-screen flex flex-col justify-start items-center bg-background'>
+		<div className='w-full min-h-screen flex flex-col justify-start items-center bg-background font-varela'>
 			<Header />
 			<Navbar />
 			
