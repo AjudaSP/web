@@ -11,11 +11,11 @@ import Navbar from './components/Navbar'
 
 function App() {
 	return (
-		<div className='w-full h-screen flex flex-col justify-start items-center bg-background'>
+		<div className='w-full min-h-screen flex flex-col justify-start items-center bg-background'>
 			<Header />
 			<Navbar />
 			
-			<main className='w-full flex flex-col justify-center items-center'>
+			<main className='w-full flex flex-col flex-1 justify-center items-center'>
 				<Routes>
 					<Route
 						path='/'

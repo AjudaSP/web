@@ -2,8 +2,8 @@ import Logo from '../assets/Logo.svg'
 
 function EmergencyButton() {
     return(
-        <div className='flex flex-col sm:flex-row justify-center items-center sm:flex-1 sm:h-[65%]'>
-            <button className='bg-[#FF7F7F] rounded-full px-[20px] sm:px-[80px] h-[60px] sm:h-full
+        <div className='flex flex-col sm:flex-row justify-center items-center sm:flex-1 sm:h-[65%] w-full'>
+            <button className='bg-[#FF7F7F] rounded-full px-0 w-[80%] sm:w-auto sm:px-[80px] h-[60px] sm:h-full
                     shadow-md shadow-gray-500 font-semibold text-lg
                     cursor-pointer hover:scale-105 transition-all duration-400'>
                 Emergência? Clique aqui
