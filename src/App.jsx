@@ -6,11 +6,14 @@ import ArticlesPage from './pages/ArticlesPage'
 import ArticlePage from './pages/ArticlePage'
 import './App.css'
 import { Routes, Route } from 'react-router'
+import Header from './components/Header'
+import Navbar from './components/Navbar'
 
 function App() {
 	return (
-		<div className='w-full flex flex-col justify-center items-center'>
-
+		<div className='w-full h-screen flex flex-col justify-start items-center bg-background'>
+			<Header />
+			<Navbar />
 			
 			<main className='w-full flex flex-col justify-center items-center'>
 				<Routes>
