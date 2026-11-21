@@ -5,7 +5,7 @@ function Card( {title, text, color} ) {
     return(
         <div className={`
             min-h-[250px] w-full max-w-[300px] text-md p-4 flex flex-col items-center justify-center gap-3 rounded-3xl
-            text-center
+            text-center shadow-sm shadow-gray-400
             ${color == "green" ? ' bg-lightgreen ' : ' bg-lightblue '}
         `}>
             <div className="font-bold">

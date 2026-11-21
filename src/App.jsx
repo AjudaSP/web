@@ -38,7 +38,7 @@ function App() {
 						element={<ArticlesPage />}
 					/>
 					<Route
-						path='/artigo'
+						path='/artigo/:id'
 						element={<ArticlePage />}
 					/>
 				</Routes>
