@@ -1,127 +1,63 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import {
+    UFS, emptyLocation, hasValidCoords, isLocationValid, maskCep
+} from "../utils/location";
+import { consultarCep, geocodeAddress, reverseGeocode } from "../services/geocoding";
+import { useBuscaEstabelecimentos } from "../hooks/useBuscaEstabelecimentos";
 
 export const questions = [
     {
         id: 1,
         question: "Quem precisa de ajuda?",
         options: [
-            { id: 1, label: "Eu mesmo(a)" },
-            { id: 2, label: "Alguém próximo de mim" },
-            { id: 3, label: "Uma pessoa desconhecida" },
-            { id: 4, label: "Prefiro não informar" }
+            { id: "eu_mesmo", label: "Eu mesmo(a)" },
+            { id: "alguem_proximo", label: "Alguém próximo de mim" },
+            { id: "pessoa_desconhecida", label: "Uma pessoa desconhecida" },
+            { id: "prefiro_nao_informar", label: "Prefiro não informar" }
         ]
     },
     {
         id: 2,
         question: "Que tipo de ajuda você procura?",
         options: [
-            { id: 1, label: "Emergencial" },
-            { id: 2, label: "Não emergencial" }
+            { id: "emergencial", label: "Emergencial" },
+            { id: "nao_emergencial", label: "Não emergencial" }
         ]
     },
     {
         id: 3,
         question: "Onde você precisa encontrar ajuda?",
         options: [
-            { id: 1, label: "Usar minha localização atual" },
-            { id: 2, label: "Informar CEP" },
-            { id: 3, label: "Informar endereço" },
-            { id: 4, label: "Informar cidade" }
+            { id: "localizacao_atual", label: "Usar minha localização atual" },
+            { id: "cep", label: "Informar CEP" },
+            { id: "endereco", label: "Informar endereço" },
+            { id: "cidade", label: "Informar cidade" }
         ]
     },
     {
         id: 4,
         question: "Onde você aceita encontrar estabelecimentos?",
         options: [
-            { id: 1, label: "Somente na cidade informada" },
-            { id: 2, label: "Também aceito estabelecimentos em outras cidades do mesmo estado" }
+            { id: "somente_cidade", label: "Somente na cidade informada" },
+            { id: "outras_cidades", label: "Também aceito estabelecimentos em outras cidades do mesmo estado" }
         ]
     },
     {
         id: 5,
         question: "Deseja aplicar algum filtro à busca?",
         options: [
-            { id: 1, label: "Atendimento 24 horas" },
-            { id: 2, label: "Atendimento pelo SUS" },
-            { id: 3, label: "Estabelecimentos próximos" },
-            { id: 4, label: "Estabelecimento possui centro cirúrgico" },
-            { id: 5, label: "Estabelecimento possui centro obstétrico" }
+            { id: "atendimento_24_horas", label: "Atendimento 24 horas" },
+            { id: "atendimento_sus", label: "Atendimento pelo SUS" },
+            { id: "estabelecimentos_proximos", label: "Estabelecimentos próximos" },
+            { id: "centro_cirurgico", label: "Estabelecimento possui centro cirúrgico" },
+            { id: "centro_obstetrico", label: "Estabelecimento possui centro obstétrico" }
         ]
     }
 ];
 
-/* ----------------------------------------------------------------- */
-/* Constantes e funções auxiliares                                    */
-/* ----------------------------------------------------------------- */
-
-const UFS = [
-    "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA",
-    "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"
-];
-
-const emptyLocation = {
-    lat: "", lng: "",
-    cep: "", logradouro: "", numero: "", bairro: "", cidade: "", uf: ""
-};
-
 const inputClass =
     "w-full rounded-xl p-3 bg-white shadow-sm shadow-gray-500 outline-none focus:ring-2 focus:ring-darkblue";
 
-const parseCoord = (v) => {
-    if (v === "" || v === null || v === undefined) return NaN;
-    return Number(String(v).replace(",", "."));
-};
-
-function hasValidCoords(lat, lng) {
-    const la = parseCoord(lat);
-    const ln = parseCoord(lng);
-    return Number.isFinite(la) && Number.isFinite(ln) && la >= -90 && la <= 90 && ln >= -180 && ln <= 180;
-}
-
-function maskCep(value) {
-    const digits = value.replace(/\D/g, "").slice(0, 8);
-    return digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
-}
-
-// type = id da opção da pergunta 3
-function isLocationValid(type, d) {
-    const filled = (v) => v.trim() !== "";
-    switch (type) {
-        case 1: return hasValidCoords(d.lat, d.lng) && filled(d.cidade) && filled(d.uf);
-        case 2: return d.cep.replace(/\D/g, "").length === 8 && filled(d.cidade) && filled(d.uf);
-        case 3: return [d.logradouro, d.numero, d.bairro, d.cidade, d.uf].every(filled);
-        case 4: return filled(d.cidade) && filled(d.uf);
-        default: return false;
-    }
-}
-
-// Geocodificação reversa (coordenadas -> cidade/UF) via OpenStreetMap Nominatim
-async function reverseGeocode(lat, lng) {
-    const qs = new URLSearchParams({
-        format: "jsonv2", addressdetails: "1", "accept-language": "pt-BR",
-        lat: String(parseCoord(lat)), lon: String(parseCoord(lng))
-    });
-    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?${qs}`);
-    if (!res.ok) throw new Error("reverse geocode failed");
-    const a = (await res.json()).address || {};
-    const iso = a["ISO3166-2-lvl4"] || ""; // descobrir UF
-    return {
-        cidade: a.city || a.town || a.village || a.municipality || "",
-        uf: iso.startsWith("BR-") ? iso.slice(3) : ""
-    };
-}
-
-// Geocodificação (endereço -> coordenadas). Retorna null se não encontrar.
-async function geocodeAddress(d) {
-    const street = [d.logradouro, d.numero].filter((s) => s.trim()).join(" ");
-    const q = [street, d.bairro, d.cidade, d.uf, "Brasil"].filter((s) => s && s.trim()).join(", ");
-    const qs = new URLSearchParams({ format: "jsonv2", limit: "1", countrycodes: "br", q });
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?${qs}`);
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (!data.length) return null;
-    return { lat: Number(data[0].lat).toFixed(6), lng: Number(data[0].lon).toFixed(6) };
-}
 
 /* ----------------------------------------------------------------- */
 /* Componentes                                                       */
@@ -274,18 +210,12 @@ function LocationForm({ type, data, onChange, confirmed, onConfirm }) {
         }
         setStatus({ state: "loading", message: "Buscando CEP..." });
         try {
-            const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
-            const json = await res.json();
-            if (json.erro) {
+            const address = await consultarCep(digits);
+            if (!address) {
                 setStatus({ state: "error", message: "CEP não encontrado. Confira o número ou preencha os dados manualmente." });
                 return;
             }
-            onChange({
-                logradouro: json.logradouro || "",
-                bairro: json.bairro || "",
-                cidade: json.localidade || "",
-                uf: json.uf || ""
-            });
+            onChange(address);
             setStatus({ state: "ok", message: "Endereço encontrado. Confira os dados e confirme." });
         } catch {
             setStatus({ state: "error", message: "Não foi possível consultar o CEP agora. Preencha os dados manualmente." });
@@ -295,7 +225,7 @@ function LocationForm({ type, data, onChange, confirmed, onConfirm }) {
     async function handleConfirm() {
         let extra = {};
         // CEP e endereço: tenta obter coordenadas para habilitar o filtro "próximos"
-        if ((type === 2 || type === 3) && !hasValidCoords(data.lat, data.lng)) {
+        if ((type === "cep" || type === "endereco") && !hasValidCoords(data.lat, data.lng)) {
             setStatus({ state: "loading", message: "Localizando no mapa..." });
             try {
                 const coords = await geocodeAddress(data);
@@ -324,7 +254,7 @@ function LocationForm({ type, data, onChange, confirmed, onConfirm }) {
         <div className="flex flex-col gap-4">
 
             {/* 1. Localização atual */}
-            {type === 1 && (
+            {type === "localizacao_atual" && (
                 <>
                     <button
                         type="button"
@@ -357,7 +287,7 @@ function LocationForm({ type, data, onChange, confirmed, onConfirm }) {
             )}
 
             {/* 2. CEP */}
-            {type === 2 && (
+            {type === "cep" && (
                 <>
                     <Field label="CEP">
                         <input className={inputClass} inputMode="numeric" placeholder="00000-000"
@@ -381,7 +311,7 @@ function LocationForm({ type, data, onChange, confirmed, onConfirm }) {
             )}
 
             {/* 3. Endereço */}
-            {type === 3 && (
+            {type === "endereco" && (
                 <>
                     <div className="grid grid-cols-1 sm:grid-cols-[1fr_120px] gap-4">
                         <Field label="Logradouro">
@@ -402,7 +332,7 @@ function LocationForm({ type, data, onChange, confirmed, onConfirm }) {
             )}
 
             {/* 4. Cidade */}
-            {type === 4 && cityFields}
+            {type === "cidade" && cityFields}
 
             {status.message && <p className={`text-sm ${statusColor}`} role="status">{status.message}</p>}
 
@@ -422,7 +352,7 @@ function LocationForm({ type, data, onChange, confirmed, onConfirm }) {
 /* Página                                                                 */
 /* ---------------------------------------------------------------------- */
 
-export default function SearchPage({ onSearch = (payload) => console.log("Busca:", payload) }) {
+export default function SearchPage() {const { buscar, loading, error } = useBuscaEstabelecimentos();
 
     // respostas das perguntas
     const [whoNeedsHelp, setWhoNeedsHelp] = useState("");
@@ -450,7 +380,7 @@ export default function SearchPage({ onSearch = (payload) => console.log("Busca:
             const next = { ...prev, ...patch };
             // CEP/endereço: se o endereço mudou, as coordenadas antigas deixam de valer
             const touchesAddress = Object.keys(patch).some((k) => k !== "lat" && k !== "lng");
-            if (touchesAddress && (locationType === 2 || locationType === 3)) {
+            if (touchesAddress && (locationType === "cep" || locationType === "endereco")) {
                 next.lat = "";
                 next.lng = "";
             }
@@ -466,39 +396,15 @@ export default function SearchPage({ onSearch = (payload) => console.log("Busca:
 
     function handleSearchArea(id) {
         setSearchArea(id);
-        if (id === 1) setExtraCities(""); // "somente na cidade": não há cidades extras
+        if (id === "somente_cidade") setExtraCities(""); // "somente na cidade": não há cidades extras
     }
-
-    const hasCoords = locationConfirmed && hasValidCoords(locationData.lat, locationData.lng);
 
     const showFilters = locationConfirmed && searchArea !== "";
     const canSearch = helpType !== "" && locationConfirmed && searchArea !== "";
 
     function handleSearch() {
-        if (!canSearch) return;
-
-        const cities = searchArea === 2
-            ? extraCities.split(/[,;\n]/).map((c) => c.trim()).filter(Boolean)
-            : [];
-
-        onSearch({
-            quemPrecisaDeAjuda: whoNeedsHelp === "" ? null : whoNeedsHelp,
-            tipoAjuda: helpType === 1 ? "emergencial" : "nao_emergencial",
-            localizacao: {
-                tipo: locationType,
-                latitude: hasCoords ? parseCoord(locationData.lat) : null,
-                longitude: hasCoords ? parseCoord(locationData.lng) : null,
-                cep: locationData.cep.replace(/\D/g, "") || null,
-                logradouro: locationData.logradouro.trim() || null,
-                numero: locationData.numero.trim() || null,
-                bairro: locationData.bairro.trim() || null,
-                cidade: locationData.cidade.trim(),
-                uf: locationData.uf
-            },
-            areaBusca: searchArea === 1 ? "somente_cidade_informada" : "inclui_outras_cidades",
-            cidadesDeInteresse: cities, // vazio => sistema pode considerar localidades próximas
-            filtros: filters
-        });
+        if (!canSearch || loading) return;
+        buscar({ whoNeedsHelp, helpType, locationType, searchArea, filters, locationData, extraCities });
     }
 
     return (
@@ -515,7 +421,6 @@ export default function SearchPage({ onSearch = (payload) => console.log("Busca:
                 setSelected={setWhoNeedsHelp}
             />
 
-            {/* Pergunta 1 é opcional, então a 2 aparece sempre */}
             <QuestionBox
                 condition={whoNeedsHelp !== ""}
                 multiple={false}
@@ -525,7 +430,7 @@ export default function SearchPage({ onSearch = (payload) => console.log("Busca:
                 setSelected={setHelpType}
             />
 
-            <EmergencyWarning emergency={helpType === 1} whoNeedsHelp={whoNeedsHelp === 1} />
+            <EmergencyWarning emergency={helpType === "emergencial"} whoNeedsHelp={whoNeedsHelp === "eu_mesmo"} />
 
             {/* Etapa 2 — Localização */}
             <QuestionBox
@@ -557,11 +462,11 @@ export default function SearchPage({ onSearch = (payload) => console.log("Busca:
                 selected={searchArea}
                 setSelected={handleSearchArea}
             >
-                {searchArea === 2 && (
+                {searchArea === "outras_cidades" && (
                     <Field label="Informe outra(s) cidade(s):">
                         <input
                             className={inputClass}
-                            placeholder="Ex.: Embu das Artes, Osasco"
+                            placeholder="Ex.: Araçatuba, Guararapes"
                             value={extraCities}
                             onChange={(e) => setExtraCities(e.target.value)}
                         />
@@ -581,18 +486,26 @@ export default function SearchPage({ onSearch = (payload) => console.log("Busca:
                 options={questions[4].options}
                 selected={filters}
                 setSelected={setFilters}
-             />
+            />
 
             {showFilters && (
-                <button
-                    type="button"
-                    onClick={handleSearch}
-                    disabled={!canSearch}
-                    className="rounded-xl px-8 py-4 bg-darkblue text-white font-bold shadow-md shadow-gray-500
-                                cursor-pointer enabled:hover:scale-105 transition-all duration-400 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                    Buscar estabelecimentos
-                </button>
+                <div className="flex flex-col items-center gap-3 w-[90%] max-w-[900px]">
+                    <button
+                        type="button"
+                        onClick={handleSearch}
+                        disabled={!canSearch || loading}
+                        className="rounded-xl px-8 py-4 bg-darkblue text-white font-bold shadow-md shadow-gray-500
+                                    cursor-pointer enabled:hover:scale-105 transition-all duration-400 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        {loading ? "Buscando..." : "Buscar estabelecimentos"}
+                    </button>
+
+                    {error && (
+                        <p role="alert" className="text-sm text-red-700 text-center bg-red-100 border border-red-300 rounded-xl px-4 py-2">
+                            {error}
+                        </p>
+                    )}
+                </div>
             )}
         </div>
     );
