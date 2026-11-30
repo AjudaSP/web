@@ -25,8 +25,7 @@ export default function Navbar() {
     return(
         <div className='w-full py-4 sm:min-h-[100px] flex flex-col sm:flex-row justify-center items-center sm:items-stretch bg-darkblue px-10'>
             <NavButton text="Página inicial" link="/" left={false} right={true} />
-            <NavButton text="Buscar unidades de saúde" link="/pesquisa" left={true} right={true} />
-            <NavButton text="Buscar outras formas de ajuda" link="/outraajuda" left={true} right={true} />
+            <NavButton text="Buscar atendimento" link="/pesquisa" left={true} right={true} />
             <NavButton text="Artigos" link="/artigos" left={true} right={false} />
         </div>
     )

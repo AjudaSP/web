@@ -34,7 +34,7 @@ export const questions = [
         question: "Onde você aceita encontrar estabelecimentos?",
         options: [
             { id: 1, label: "Somente na cidade informada" },
-            { id: 2, label: "Também aceito estabelecimentos de outras cidades" }
+            { id: 2, label: "Também aceito estabelecimentos em outras cidades do mesmo estado" }
         ]
     },
     {
@@ -43,10 +43,9 @@ export const questions = [
         options: [
             { id: 1, label: "Atendimento 24 horas" },
             { id: 2, label: "Atendimento pelo SUS" },
-            { id: 3, label: "Atendimento gratuito" },
-            { id: 4, label: "Estabelecimentos próximos" },
-            { id: 5, label: "Estabelecimento possui centro cirúrgico" },
-            { id: 6, label: "Estabelecimento possui centro obstétrico" }
+            { id: 3, label: "Estabelecimentos próximos" },
+            { id: 4, label: "Estabelecimento possui centro cirúrgico" },
+            { id: 5, label: "Estabelecimento possui centro obstétrico" }
         ]
     }
 ];
@@ -59,8 +58,6 @@ const UFS = [
     "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA",
     "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"
 ];
-
-const NEARBY_FILTER_ID = 4;
 
 const emptyLocation = {
     lat: "", lng: "",
@@ -472,14 +469,7 @@ export default function SearchPage({ onSearch = (payload) => console.log("Busca:
         if (id === 1) setExtraCities(""); // "somente na cidade": não há cidades extras
     }
 
-    // "Estabelecimentos próximos" exige coordenadas válidas
     const hasCoords = locationConfirmed && hasValidCoords(locationData.lat, locationData.lng);
-
-    useEffect(() => {
-        if (!hasCoords) {
-            setFilters((f) => (f.includes(NEARBY_FILTER_ID) ? f.filter((id) => id !== NEARBY_FILTER_ID) : f));
-        }
-    }, [hasCoords]);
 
     const showFilters = locationConfirmed && searchArea !== "";
     const canSearch = helpType !== "" && locationConfirmed && searchArea !== "";
@@ -568,7 +558,7 @@ export default function SearchPage({ onSearch = (payload) => console.log("Busca:
                 setSelected={handleSearchArea}
             >
                 {searchArea === 2 && (
-                    <Field label="Cidades de interesse (opcional)">
+                    <Field label="Informe outra(s) cidade(s):">
                         <input
                             className={inputClass}
                             placeholder="Ex.: Embu das Artes, Osasco"
@@ -576,7 +566,7 @@ export default function SearchPage({ onSearch = (payload) => console.log("Busca:
                             onChange={(e) => setExtraCities(e.target.value)}
                         />
                         <span className="text-xs font-normal">
-                            Separe as cidades por vírgula. Se deixar em branco, serão consideradas as localidades mais próximas.
+                            Separe as cidades por vírgula. Se deixar em branco, será considerada apenas a cidade já informada.
                         </span>
                     </Field>
                 )}
@@ -591,15 +581,7 @@ export default function SearchPage({ onSearch = (payload) => console.log("Busca:
                 options={questions[4].options}
                 selected={filters}
                 setSelected={setFilters}
-                disabledOptions={hasCoords ? [] : [NEARBY_FILTER_ID]}
-            >
-                {!hasCoords && (
-                    <p className="text-sm text-center">
-                        Não é possível selecionar "Estabelecimentos próximos" pois não há coordenadas válidas
-                        (localização atual ou um CEP/endereço).
-                    </p>
-                )}
-            </QuestionBox>
+             />
 
             {showFilters && (
                 <button
