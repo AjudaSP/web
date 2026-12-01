@@ -1,7 +1,6 @@
 import MainPage from './pages/MainPage'
 import SearchPage from './pages/SearchPage'
 import ResultsPage from './pages/ResultsPage'
-import OtherHelpPage from './pages/OtherHelpPage'
 import ArticlesPage from './pages/ArticlesPage'
 import ArticlePage from './pages/ArticlePage'
 import './App.css'
@@ -28,10 +27,6 @@ function App() {
 					<Route
 						path='/resultados'
 						element={<ResultsPage />}
-					/>
-					<Route
-						path='/outraajuda'
-						element={<OtherHelpPage />}
 					/>
 					<Route
 						path='/artigos'
