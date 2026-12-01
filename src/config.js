@@ -3,6 +3,6 @@ export const API_URL = (
 ).replace(/\/$/, "");
 
 export const ROUTES = {
-    busca: "/busca",
+    busca: "/pesquisa",
     resultados: "/resultados"
 };

@@ -21,14 +21,27 @@ function Badge({ children, destaque = false }) {
     );
 }
 
-export default function EstabelecimentoCard({ estabelecimento: e, index, selected, onShowOnMap }) {
+function montarRotaUrl(e, origem, origemTexto) {
+    const destino = `${e.latitude},${e.longitude}`;
+    const params = new URLSearchParams({ api: "1", destination: destino });
+
+    if (origem) {
+        params.set("origin", `${origem.latitude},${origem.longitude}`);
+    } else if (origemTexto) {
+        params.set("origin", origemTexto);
+    }
+    // sem origem nenhuma: o Google usa a localização atual do aparelho
+
+    return `https://www.google.com/maps/dir/?${params.toString()}`;
+}
+
+
+export default function EstabelecimentoCard({ estabelecimento: e, index, selected, onShowOnMap, origem, origemTexto }) {
     const logradouro = [e.endereco, e.numero].filter(Boolean).join(", ");
     const servicos = Object.entries(e.servicos).filter(([, ativo]) => ativo).map(([nome]) => nome);
     const comMapa = temCoordenadas(e);
 
-    const rotaUrl = comMapa
-        ? `https://www.google.com/maps/dir/?api=1&destination=${e.latitude},${e.longitude}`
-        : null;
+    const rotaUrl = comMapa ? montarRotaUrl(e, origem, origemTexto) : null;
 
     return (
         <article

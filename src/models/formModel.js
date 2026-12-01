@@ -15,7 +15,10 @@ export function buildRequestBody({
             .split(/[,;\n]/)
             .map((c) => c.trim())
             .filter(Boolean)
-            .map((cidade) => [cidade, uf])
+            .map((cidade) => ({
+                cidade,
+                estado: uf
+            }))
         : [];
 
     return {
@@ -38,3 +41,22 @@ export function buildRequestBody({
         filtros: filters
     };
 }
+
+/*****
+ * Texto de endereço usado como origem da rota quando não há coordenadas.
+ *****/
+export function buildOrigemTexto(locationData) {
+    const { logradouro, numero, bairro, cidade, uf, cep } = locationData;
+
+    const rua = [logradouro?.trim(), numero?.trim()].filter(Boolean).join(", ");
+    const partes = [
+        rua,
+        bairro?.trim(),
+        cidade?.trim(),
+        uf?.trim(),
+        cep?.replace(/\D/g, "")
+    ].filter(Boolean);
+
+    return partes.join(", ") || null;
+}
+

@@ -68,6 +68,8 @@ export default function ResultsPage() {
                                 index={i}
                                 selected={e.id === selectedId}
                                 onShowOnMap={showOnMap}
+                                origem={resumo?.origem ?? null}
+                                origemTexto={resumo?.origemTexto ?? null}
                             />
                         ))}
                     </section>

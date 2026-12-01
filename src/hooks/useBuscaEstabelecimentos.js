@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { ROUTES } from "../config";
-import { buildRequestBody } from "../models/formModel";
+import { buildRequestBody, buildOrigemTexto  } from "../models/formModel";
 import { normalizeEstabelecimento } from "../models/estabelecimento";
 import { buscarEstabelecimentos } from "../services/formsService";
 import { saveResultados } from "../utils/storage";
@@ -36,7 +36,8 @@ export function useBuscaEstabelecimentos() {
                     tipoAjuda: body.tipo_ajuda,
                     origem: body.latitude !== null && body.longitude !== null
                         ? { latitude: body.latitude, longitude: body.longitude }
-                        : null
+                        : null,
+                        origemTexto: buildOrigemTexto(formState.locationData)
                 }
             };
 
