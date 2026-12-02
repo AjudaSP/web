@@ -1,41 +1,9 @@
 import { useParams } from "react-router";
-import Image from '../assets/grupo.png'
-
-const articles = [
-    {
-        id: 1,
-        title: "Como os grupos de apoio ajudam na recuperação",
-        text: "Grupos de ajuda são muito importantes devido a sua capacidade de integrar as pessoas...",
-        image: Image
-    },
-    {
-        id: 2,
-        title: "A importância do apoio familiar",
-        text: "O apoio familiar pode contribuir significativamente para o processo de recuperação... O apoio familiar pode contribuir significativamente para o processo de recuperação... O apoio familiar pode contribuir significativamente para o processo de recuperação... O apoio familiar pode contribuir significativamente para o processo de recuperação... O apoio familiar pode contribuir significativamente para o processo de recuperação... O apoio familiar pode contribuir significativamente para o processo de recuperação...",
-        image: Image
-    },
-    {
-        id: 3,
-        title: "Como buscar ajuda",
-        text: "Primeiro parágrafo do artigo.\n\nSegundo parágrafo do artigo.\n\nTerceiro parágrafo do artigo.",
-        image: Image
-    },
-    {
-        id: 4,
-        title: "Superando desafios na recuperação",
-        text: "A recuperação é um processo que envolve diferentes desafios...",
-        image: Image
-    },
-    {
-        id: 5,
-        title: "A importância da prevenção",
-        text: "A prevenção e a informação são fundamentais...",
-        image: Image
-    }
-];
+import { useArtigo } from "../hooks/useArtigo";
+import { getArticleImage } from "../utils/articleUtils";
 
 
-function ArticleBox( {title, text, image} ) {
+function ArticleBox( {title, paragraphs, image, author} ) {
     return (
         <div className="flex flex-col gap-5 justify-center items-center
             w-[90%] max-w-[900px] bg-lightgreen rounded-3xl overflow-hidden
@@ -49,13 +17,18 @@ function ArticleBox( {title, text, image} ) {
                 {/* Image */}
                 <img src={image} className="w-[90%]"/>
 
-                <div className="text-md flex flex-col gap-2" >
-                    {text.split('\n\n').map((paragraph, index) => (
+                <div className="text-md flex flex-col gap-2">
+                    {paragraphs.map((paragraph, index) => (
                         <p key={index}>
                             {paragraph}
                         </p>
                     ))}
                 </div>
+
+                <p className="text-sm italic self-end">
+                    Por {author}
+                </p>
+
             </div>
     
 
@@ -69,18 +42,28 @@ function ArticleBox( {title, text, image} ) {
 export default function ArticlePage() {
     const { id } = useParams();
 
-    const article = articles.find(
-        article => article.id === Number(id)
-    );
+    const { article, loading, error } = useArtigo(id);
+
+    if (loading) {
+        return <p>Carregando artigo...</p>;
+    }
+
+    if (error) {
+        return <p>Erro ao carregar artigo: {error}</p>;
+    }
 
     if (!article) {
         return <p>Artigo não encontrado.</p>;
     }
 
     return (
-
         <div className="w-full flex flex-col justify-start items-center py-[50px]">
-            <ArticleBox title={article.title} text={article.text} image={article.image} />
+            <ArticleBox
+                title={article.title}
+                paragraphs={article.paragraphs}
+                image={getArticleImage(article.image)}
+                author={article.author}
+            />
         </div>
     );
 }

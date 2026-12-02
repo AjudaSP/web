@@ -26,7 +26,13 @@ async function readError(response) {
 export async function apiRequest(path, { method = "GET", params, body, signal } = {}) {
     const url = new URL(`${API_URL}${path}`, window.location.origin);
     if (params) {
-        Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
+        Object.entries(params).forEach(([key, value]) => {
+            if (Array.isArray(value)) {
+                value.forEach((v) => url.searchParams.append(key, v));
+            } else if (value !== undefined && value !== null) {
+                url.searchParams.set(key, value);
+            }
+        });
     }
 
     const hasBody = body !== undefined;

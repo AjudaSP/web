@@ -1,14 +1,15 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from 'react-router'
-import Image from '../assets/grupo.png'
+import { getArticleImage, truncateText } from "../utils/articleUtils";
+import { useArtigos } from "../hooks/useArtigos";
 
 function ArticleFilter({ tag, setTag, order, setOrder }) {
 
     const tag_values = [
         { value: "", text: "Escolha uma tag" },
-        { value: "tag1", text: "Tag 1" },
-        { value: "tag2", text: "Tag 2" },
-        { value: "tag3", text: "Tag 3" },
+        { value: "hort_as", text: "Ajuda Familiar" },
+        { value: "oficina", text: "Dependência" },
+        { value: "trilhas", text: "Depressão" },
     ];
 
     const order_values = [
@@ -114,38 +115,6 @@ function ArticlePreviewBox( {title, text, image, id} ) {
 
 }
 
-const articles = [
-    {
-        id: 1,
-        title: "Como os grupos de apoio ajudam na recuperação",
-        text: "Grupos de ajuda são muito importantes devido a sua capacidade de integrar as pessoas...",
-        image: Image
-    },
-    {
-        id: 2,
-        title: "A importância do apoio familiar",
-        text: "O apoio familiar pode contribuir significativamente para o processo de recuperação...",
-        image: Image
-    },
-    {
-        id: 3,
-        title: "Como buscar ajuda",
-        text: "Conhecer os serviços disponíveis é um passo importante...",
-        image: Image
-    },
-    {
-        id: 4,
-        title: "Superando desafios na recuperação",
-        text: "A recuperação é um processo que envolve diferentes desafios...",
-        image: Image
-    },
-    {
-        id: 5,
-        title: "A importância da prevenção",
-        text: "A prevenção e a informação são fundamentais...",
-        image: Image
-    }
-];
 
 export default function ArticlesPage() {
 
@@ -153,11 +122,30 @@ export default function ArticlesPage() {
     const [order, setOrder] = useState("recentes");
     const [currentPage, setCurrentPage] = useState(1);
 
+    const { articles, loading, error } = useArtigos(
+        tag ? [tag] : []
+    );
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [tag, order]);
 
     const ARTICLES_PER_PAGE = 2;
-    const totalPages = Math.ceil(articles.length / ARTICLES_PER_PAGE);
+
+    const orderedArticles = order === "antigos"
+        ? [...articles].reverse()
+        : articles;
+
+    const totalPages = Math.ceil(
+        orderedArticles.length / ARTICLES_PER_PAGE
+    );
+
     const startIndex = (currentPage - 1) * ARTICLES_PER_PAGE;
-    const currentArticles = articles.slice(startIndex, startIndex + ARTICLES_PER_PAGE);
+
+    const currentArticles = orderedArticles.slice(
+        startIndex,
+        startIndex + ARTICLES_PER_PAGE
+    );
 
     return(
 
@@ -173,40 +161,56 @@ export default function ArticlesPage() {
                 </div>
 
                 <div className="w-[90%] flex flex-col justify-center items-center gap-5">
-                    {currentArticles.map((article) => (
+
+                    {loading && (
+                        <p>Carregando artigos...</p>
+                    )}
+
+                    {error && (
+                        <p>Erro ao carregar artigos: {error}</p>
+                    )}
+
+                    {!loading && !error && articles.length === 0 && (
+                        <p>Nenhum artigo encontrado.</p>
+                    )}
+
+                    {!loading && !error && currentArticles.map((article) => (
                         <ArticlePreviewBox
                             key={article.id}
                             title={article.title}
-                            text={article.text}
-                            image={article.image}
+                            text={truncateText(article.paragraphs[0], 200)}
+                            image={getArticleImage(article.image)}
                             id={article.id}
                         />
                     ))}
-                </div>
-
-                <div className="flex justify-center items-center gap-5">
-
-                    <button
-                        onClick={() => setCurrentPage(currentPage - 1)}
-                        disabled={currentPage === 1}
-                        className="px-4 py-2 rounded-lg bg-lightblue disabled:opacity-40 enabled:cursor-pointer disabled:cursor-default"
-                    >
-                        Anterior
-                    </button>
-
-                    <span>
-                        Página {currentPage} de {totalPages}
-                    </span>
-
-                    <button
-                        onClick={() => setCurrentPage(currentPage + 1)}
-                        disabled={currentPage === totalPages}
-                        className="px-4 py-2 rounded-lg bg-lightblue disabled:opacity-40 enabled:cursor-pointer disabled:cursor-default"
-                    >
-                        Próxima
-                    </button>
 
                 </div>
+
+                {!loading && !error && totalPages > 1 && (
+                    <div className="flex justify-center items-center gap-5">
+
+                        <button
+                            onClick={() => setCurrentPage(currentPage - 1)}
+                            disabled={currentPage === 1}
+                            className="px-4 py-2 rounded-lg bg-lightblue disabled:opacity-40 enabled:cursor-pointer disabled:cursor-default"
+                        >
+                            Anterior
+                        </button>
+
+                        <span>
+                            Página {currentPage} de {totalPages}
+                        </span>
+
+                        <button
+                            onClick={() => setCurrentPage(currentPage + 1)}
+                            disabled={currentPage === totalPages}
+                            className="px-4 py-2 rounded-lg bg-lightblue disabled:opacity-40 enabled:cursor-pointer disabled:cursor-default"
+                        >
+                            Próxima
+                        </button>
+
+                    </div>
+                )}
 
 
             </div>

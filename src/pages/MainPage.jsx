@@ -1,5 +1,6 @@
 import ArticleView from "../components/ArticleView"
-import Image from '../assets/grupo.png'
+import { getArticleImage, truncateText } from "../utils/articleUtils";
+import { useArtigos } from "../hooks/useArtigos";
 
 function Card( {title, text, color} ) {
     return(
@@ -51,13 +52,26 @@ const cards_data = [
 
 export default function MainPage() {
 
+    const { articles, loading, error } = useArtigos();
+    const latestArticle = articles[0];
+
     return(
         <div className='w-full flex flex-col gap-[50px] justify-center items-center py-[50px]'>
-            <ArticleView
-                title="Como os grupos de apoio ajudam na recuperação"
-                text="Grupos de ajuda são muito importantes devido a sua capacidade de integrar as pessoas..."
-                image={Image}
-            />
+            {loading && (
+                <p>Carregando artigo...</p>
+            )}
+
+            {error && (
+                <p>Não foi possível carregar o artigo.</p>
+            )}
+
+            {!loading && !error && latestArticle && (
+                <ArticleView
+                    title={latestArticle.title}
+                    text={truncateText(latestArticle.paragraphs[0], 200)}
+                    image={getArticleImage(latestArticle.image)}
+                />
+            )}
             <div className='w-full flex flex-col gap-5 justify-center items-center p-10'>
 
                 <div className="text-3xl text-center font-bold">
