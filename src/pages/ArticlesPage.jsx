@@ -7,9 +7,9 @@ function ArticleFilter({ tag, setTag, order, setOrder }) {
 
     const tag_values = [
         { value: "", text: "Escolha uma tag" },
-        { value: "hort_as", text: "Ajuda Familiar" },
-        { value: "oficina", text: "Dependência" },
-        { value: "trilhas", text: "Depressão" },
+        { value: "ajuda_familiar", text: "Ajuda Familiar" },
+        { value: "dependencia", text: "Dependência" },
+        { value: "depressao", text: "Depressão" },
     ];
 
     const order_values = [
@@ -126,13 +126,14 @@ export default function ArticlesPage() {
         tag ? [tag] : []
     );
 
+
     useEffect(() => {
         setCurrentPage(1);
     }, [tag, order]);
 
     const ARTICLES_PER_PAGE = 2;
 
-    const orderedArticles = order === "antigos"
+    const orderedArticles = order === "recentes"
         ? [...articles].reverse()
         : articles;
 

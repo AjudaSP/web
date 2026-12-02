@@ -53,7 +53,7 @@ const cards_data = [
 export default function MainPage() {
 
     const { articles, loading, error } = useArtigos();
-    const latestArticle = articles[0];
+    const latestArticle = articles[articles.length - 1];
 
     return(
         <div className='w-full flex flex-col gap-[50px] justify-center items-center py-[50px]'>

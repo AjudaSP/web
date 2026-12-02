@@ -9,7 +9,9 @@ export default function ResultsPage() {
     const navigate = useNavigate();
     const resultados = useResultados();
     const [selectedId, setSelectedId] = useState(null);
+    const [currentPage, setCurrentPage] = useState(1);
     const mapRef = useRef(null);
+    const listRef = useRef(null);
 
     // Acesso direto à URL sem ter feito uma busca
     if (!resultados) return <Navigate to={ROUTES.busca} replace />;
@@ -17,9 +19,26 @@ export default function ResultsPage() {
     const { estabelecimentos, resumo } = resultados;
     const local = [resumo?.cidade, resumo?.uf].filter(Boolean).join(" / ");
 
+    // Paginação
+    const RESULTS_PER_PAGE = 20;
+    const totalPages = Math.ceil(
+        estabelecimentos.length / RESULTS_PER_PAGE
+    );
+    const startIndex = (currentPage - 1) * RESULTS_PER_PAGE;
+
+    const currentResults = estabelecimentos.slice(
+        startIndex,
+        startIndex + RESULTS_PER_PAGE
+    );
+
     function showOnMap(id) {
         setSelectedId(id);
         mapRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function changePage(page) {
+        setCurrentPage(page);
+        listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     return (
@@ -60,12 +79,12 @@ export default function ResultsPage() {
                         />
                     </div>
 
-                    <section className="grid grid-cols-1 md:grid-cols-2 gap-6 w-[90%] max-w-[1200px]">
-                        {estabelecimentos.map((e, i) => (
+                    <section ref={listRef} className="grid grid-cols-1 md:grid-cols-2 gap-6 w-[90%] max-w-[1200px] scroll-mt-4">
+                        {currentResults.map((e, i) => (
                             <EstabelecimentoCard
                                 key={e.id}
                                 estabelecimento={e}
-                                index={i}
+                                index={startIndex + i}
                                 selected={e.id === selectedId}
                                 onShowOnMap={showOnMap}
                                 origem={resumo?.origem ?? null}
@@ -73,6 +92,32 @@ export default function ResultsPage() {
                             />
                         ))}
                     </section>
+
+                    {totalPages > 1 && (
+                        <div className="flex justify-center items-center gap-5">
+
+                            <button
+                                onClick={() => changePage(currentPage - 1)}
+                                disabled={currentPage === 1}
+                                className="px-4 py-2 rounded-lg bg-lightblue disabled:opacity-40 enabled:cursor-pointer disabled:cursor-default"
+                            >
+                                Anterior
+                            </button>
+
+                            <span>
+                                Página {currentPage} de {totalPages}
+                            </span>
+
+                            <button
+                                onClick={() => changePage(currentPage + 1)}
+                                disabled={currentPage === totalPages}
+                                className="px-4 py-2 rounded-lg bg-lightblue disabled:opacity-40 enabled:cursor-pointer disabled:cursor-default"
+                            >
+                                Próxima
+                            </button>
+
+                        </div>
+                    )}
                 </>
             )}
         </div>
